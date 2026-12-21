@@ -15,6 +15,8 @@ type JuryMember = {
   city?: string | null;
   country?: string | null;
   bio?: string | null;
+  judgingCategory?: string;
+  nominations?: string[];
   expertise?: string[] | null;
   profilePhotoSrc?: string | null;
 };
@@ -34,7 +36,7 @@ export default function JuryActiveMembers({
 }: {
   juryMembers: JuryMember[];
 }) {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const sliderRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
@@ -142,7 +144,7 @@ export default function JuryActiveMembers({
 
                 <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(16,24,42,0.02)_0%,rgba(16,24,42,0.04)_42%,rgba(16,24,42,0.72)_100%)]" />
 
-                <div className="absolute bottom-4 left-4 right-4 rounded-[1.6rem] border border-white/25 bg-black/35 p-4 text-white backdrop-blur-2xl">
+                <div className="absolute bottom-4 left-4 right-4 max-h-[calc(100%-2rem)] overflow-y-auto rounded-[1.6rem] border border-white/25 bg-black/35 p-4 text-white backdrop-blur-2xl has-[details[open]]:bg-black/80">
                   <h3 className="font-[var(--font-display)] text-3xl leading-none tracking-[-0.04em]">
                     {member.fullName}
                   </h3>
@@ -152,6 +154,22 @@ export default function JuryActiveMembers({
                       {member.professionalTitle}
                     </p>
                   ) : null}
+                  {member.judgingCategory && (
+                    <details className="mt-2 text-sm leading-5">
+                      <summary className="cursor-pointer font-medium">
+                        {member.judgingCategory}
+                      </summary>
+                      <p className="mt-3">{member.bio}</p>
+                      <h4 className="mt-3 font-semibold">
+                        {{ en: "Nominations", ru: "Номинации", ua: "Номінації" }[language]}
+                      </h4>
+                      <ul className="list-disc pl-5">
+                        {member.nominations?.map((nomination) => (
+                          <li key={nomination}>{nomination}</li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
                 </div>
               </div>
             </article>
