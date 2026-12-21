@@ -38,6 +38,7 @@ export default function JuryActiveMembers({
 }) {
   const { t, language } = useLanguage();
   const sliderRef = useRef<HTMLDivElement>(null);
+  const [showAll, setShowAll] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
   const [failedPhotos, setFailedPhotos] = useState<Record<string, boolean>>({});
 
@@ -85,33 +86,49 @@ export default function JuryActiveMembers({
             title={t.juryPage.copy.approvedTitle}
           />
 
-          <div className="hidden items-center gap-3 md:flex">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
-              aria-label="Previous jury member"
-              onClick={() => scroll("prev")}
-              className="flex size-11 items-center justify-center rounded-full border border-[#b9d9eb]/70 bg-white/70 text-[#10182a] backdrop-blur-xl transition hover:border-[#72a0c1]/45 hover:bg-white md:size-12"
+              aria-expanded={showAll}
+              onClick={() => {
+                setShowAll(!showAll);
+                setActiveIndex(0);
+              }}
+              className="rounded-full border border-[#b9d9eb] px-5 py-3 text-sm font-medium text-[#10182a] hover:bg-white"
             >
-              <ArrowLeft size={18} />
+              {showAll
+                ? { en: "Show carousel", ru: "Карусель", ua: "Карусель" }[language]
+                : { en: "View all", ru: "Показать всех", ua: "Показати всіх" }[language]}
+              {" "}({juryMembers.length})
             </button>
+            <div className={showAll ? "hidden" : "hidden items-center gap-3 md:flex"}>
+              <button
+                type="button"
+                aria-label="Previous jury member"
+                onClick={() => scroll("prev")}
+                className="flex size-11 items-center justify-center rounded-full border border-[#b9d9eb]/70 bg-white/70 text-[#10182a] backdrop-blur-xl transition hover:border-[#72a0c1]/45 hover:bg-white md:size-12"
+              >
+                <ArrowLeft size={18} />
+              </button>
 
-            <button
-              type="button"
-              aria-label="Next jury member"
-              onClick={() => scroll("next")}
-              className="flex size-11 items-center justify-center rounded-full border border-[#b9d9eb]/70 bg-white/70 text-[#10182a] backdrop-blur-xl transition hover:border-[#72a0c1]/45 hover:bg-white md:size-12"
-            >
-              <ArrowRight size={18} />
-            </button>
+              <button
+                type="button"
+                aria-label="Next jury member"
+                onClick={() => scroll("next")}
+                className="flex size-11 items-center justify-center rounded-full border border-[#b9d9eb]/70 bg-white/70 text-[#10182a] backdrop-blur-xl transition hover:border-[#72a0c1]/45 hover:bg-white md:size-12"
+              >
+                <ArrowRight size={18} />
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       <div
         ref={sliderRef}
-        data-jury-slider
-        onScroll={updateActiveIndex}
-        className="relative flex snap-x snap-mandatory scroll-px-[var(--page-gutter)] gap-5 overflow-x-auto overscroll-x-contain scroll-smooth px-[var(--page-gutter)] pb-2 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:scroll-px-[max(1rem,calc((100vw-1200px)/2))] md:gap-6 md:px-[max(1rem,calc((100vw-1200px)/2))] [&::-webkit-scrollbar]:hidden"
+        data-jury-slider={!showAll || undefined}
+        onScroll={showAll ? undefined : updateActiveIndex}
+        className={showAll ? "page-section relative grid gap-5 sm:grid-cols-2 lg:grid-cols-3" : "relative flex snap-x snap-mandatory scroll-px-[var(--page-gutter)] gap-5 overflow-x-auto overscroll-x-contain scroll-smooth px-[var(--page-gutter)] pb-2 [scrollbar-width:none] [-webkit-overflow-scrolling:touch] md:scroll-px-[max(1rem,calc((100vw-1200px)/2))] md:gap-6 md:px-[max(1rem,calc((100vw-1200px)/2))] [&::-webkit-scrollbar]:hidden"}
       >
         {juryMembers.map((member) => {
           const photoSrc =
@@ -123,7 +140,7 @@ export default function JuryActiveMembers({
             <article
               key={member.id}
               data-jury-card
-              className="group relative w-[calc(100vw-(2*var(--page-gutter)))] max-w-[390px] shrink-0 snap-start overflow-hidden rounded-[2.3rem] border border-[#b9d9eb]/60 bg-white/86 p-2 backdrop-blur-xl transition duration-200 hover:-translate-y-0.5 sm:w-[390px]"
+              className={`group relative ${showAll ? "w-full" : "w-[calc(100vw-(2*var(--page-gutter)))] max-w-[390px] shrink-0 snap-start sm:w-[390px]"} overflow-hidden rounded-[2.3rem] border border-[#b9d9eb]/60 bg-white/86 p-2 backdrop-blur-xl transition duration-200 hover:-translate-y-0.5`}
             >
               <div className="relative aspect-[4/5] overflow-hidden rounded-[1.9rem] bg-[#eef5f9]">
                 {photoSrc ? (
@@ -177,7 +194,7 @@ export default function JuryActiveMembers({
         })}
       </div>
 
-      <div className="mt-8 flex justify-center gap-3">
+      <div className={showAll ? "hidden" : "page-section mt-8 flex flex-wrap justify-center gap-3"}>
         {juryMembers.map((member, index) => (
           <button
             key={member.id}
