@@ -1,4 +1,5 @@
 import dynamic from "next/dynamic";
+import PublicJurySection from "@/features/jury/components/pages/PublicJurySection";
 import {
   HomeHero,
   HomeAwardsInfo,
@@ -46,6 +47,7 @@ export default function HomePagePremium() {
       <HomeSponsors />
       <HomePreviousForum />
       <HomePreviousWinners />
+      <PublicJurySection />
       {/*<HomePartners />*/}
       {/*<HomeWhyAttend />*/}
       <HomeContactUs />

@@ -1,7 +1,7 @@
 import { revalidatePath, revalidateTag, unstable_cache } from "next/cache";
 import { prisma } from "@/shared/lib/prisma";
 import { resolveJuryPhotoSrc } from "@/features/jury/lib/profile-photo";
-import { parseStoredFiles } from "@/features/database/json-fields";
+import { storedFilesSchema } from "@/features/database/json-fields";
 
 // Cache tag shared by the public jury listing and the mutations that change it.
 // Any write that alters who appears on /jury (or their photo) must invalidate it.
@@ -17,56 +17,52 @@ export const PUBLIC_JURY_MEMBERS_TAG = "public-jury-members";
 export function revalidatePublicJuryMembers() {
   revalidateTag(PUBLIC_JURY_MEMBERS_TAG, { expire: 0 });
   revalidatePath("/jury");
+  revalidatePath("/");
 }
 
 async function readPublicJuryMembersFromDb() {
-  try {
-    const members = await prisma.juryProfile.findMany({
-      where: {
-        // `status: "PAID"` on the application is the authoritative confirmed
-        // state. Do not also require a PAID payment row: admins can confirm a
-        // member directly (setJuryApplicationStatusDirectly) without one, and
-        // those members were silently missing from the public listing.
-        juryApplication: { status: "PAID" },
-      },
-      orderBy: {
-        updatedAt: "desc",
-      },
-      select: {
-        id: true,
-        fullName: true,
-        professionalTitle: true,
-        city: true,
-        country: true,
-        approvedCategories: true,
-        professionalBio: true,
-        juryApplication: { select: { files: true } },
-      },
-    });
+  const members = await prisma.juryProfile.findMany({
+    where: {
+      // `status: "PAID"` on the application is the authoritative confirmed
+      // state. Do not also require a PAID payment row: admins can confirm a
+      // member directly (setJuryApplicationStatusDirectly) without one, and
+      // those members were silently missing from the public listing.
+      juryApplication: { status: "PAID" },
+    },
+    orderBy: {
+      updatedAt: "desc",
+    },
+    select: {
+      id: true,
+      fullName: true,
+      professionalTitle: true,
+      city: true,
+      country: true,
+      approvedCategories: true,
+      professionalBio: true,
+      juryApplication: { select: { files: true } },
+    },
+  });
 
-    return members.map((member) => {
-      const photo = parseStoredFiles(member.juryApplication.files).items.find(
-        (file) => file.fieldId === "profilePhoto"
-      );
-      return {
-        id: member.id,
-        fullName: member.fullName,
-        professionalTitle: member.professionalTitle,
-        city: member.city,
-        country: member.country,
-        expertise: member.approvedCategories,
-        bio: member.professionalBio,
-        profilePhotoSrc: resolveJuryPhotoSrc(photo?.id, photo?.blobKey ?? null),
-      };
-    });
-  } catch (error) {
-    console.warn("Failed to load public jury members.", error);
-    return [];
-  }
+  return members.map((member) => {
+    const photo = storedFilesSchema.safeParse(member.juryApplication.files).data?.items.find(
+      (file) => file.fieldId === "profilePhoto"
+    );
+    return {
+      id: member.id,
+      fullName: member.fullName,
+      professionalTitle: member.professionalTitle,
+      city: member.city,
+      country: member.country,
+      expertise: member.approvedCategories,
+      bio: member.professionalBio,
+      profilePhotoSrc: resolveJuryPhotoSrc(photo?.id, photo?.blobKey ?? null),
+    };
+  });
 }
 
 const getCachedPublicJuryMembers = unstable_cache(
-  async () => readPublicJuryMembersFromDb(),
+  readPublicJuryMembersFromDb,
   ["public-jury-members"],
   {
     tags: [PUBLIC_JURY_MEMBERS_TAG],
@@ -75,5 +71,11 @@ const getCachedPublicJuryMembers = unstable_cache(
 );
 
 export async function getPublicJuryMembers() {
-  return getCachedPublicJuryMembers();
+  // Keep temporary database failures out of the shared roster cache.
+  try {
+    return await getCachedPublicJuryMembers();
+  } catch (error) {
+    console.warn("Failed to load public jury members.", error);
+    return [];
+  }
 }
